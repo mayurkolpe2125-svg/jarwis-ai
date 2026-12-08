@@ -1,0 +1,133 @@
+<div style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:20px;text-align:center;font-family:monospace;color:#00f0ff;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <span style="font-size:12px;letter-spacing:2px;">MAYUR'S AI JARVIS</span>
+    <select id="langSelect" onchange="changeLanguage()" style="background:#030812;color:#00f0ff;border:1px solid #00f0ff;border-radius:5px;padding:4px 8px;">
+      <option value="en">English</option>
+      <option value="mr">मराठी (Marathi)</option>
+    </select>
+  </div>
+  <div id="reactor" style="width:105px;height:105px;margin:0 auto 14px;border-radius:50%;border:4px solid #00f0ff;box-shadow:0 0 25px #00f0ff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:13px;">STANDBY</div>
+  <div style="display:flex;justify-content:center;gap:10px;margin-bottom:10px;">
+    <button onclick="initJarvis()" style="background:#00f0ff;color:#030812;border:none;padding:10px 18px;font-weight:bold;border-radius:8px;cursor:pointer;">⚡ START AUTO-VOICE</button>
+    <button onclick="stopJarvis()" style="background:#ff2a55;color:#fff;border:none;padding:10px 18px;font-weight:bold;border-radius:8px;cursor:pointer;">🛑 STOP / STANDBY</button>
+  </div>
+  <div id="status" style="font-size:13px;color:#7ef9ff;">Standby: Type below or click Start Auto-Voice, Sir.</div>
+  <div id="liveHear" style="font-size:12px;color:#ffaa00;min-height:18px;margin-top:4px;"></div>
+  <div id="log" style="margin-top:10px;text-align:left;background:#030812;padding:12px;border-radius:10px;height:180px;overflow-y:auto;border:1px solid #00f0ff44;font-size:13px;"></div>
+  <div style="margin-top:10px;display:flex;gap:8px;">
+    <input id="manualInput" type="text" placeholder="Type in English or Marathi..." onkeydown="if(event.key==='Enter') sendTyped()" style="flex:1;background:#030812;border:1px solid #00f0ff;color:#00f0ff;padding:9px;border-radius:6px;">
+    <button onclick="sendTyped()" style="background:#00f0ff;color:#030812;border:none;padding:9px 16px;font-weight:bold;border-radius:6px;cursor:pointer;">SEND</button>
+  </div>
+  <audio id="jarvisAudio" style="display:none;"></audio>
+</div>
+
+<script>
+const HISTORY = __HISTORY__;
+const LAST_REPLY = __LAST_REPLY__;
+const LAST_AUDIO = __LAST_AUDIO__;
+const WAS_STARTED = __WAS_STARTED__;
+const LAST_MODE = __LAST_MODE__;
+let currentLang = __SAVED_LANG__;
+document.getElementById("langSelect").value = currentLang;
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null, autoLoop = WAS_STARTED, isBusy = false;
+const audioEl = document.getElementById("jarvisAudio");
+
+const logDiv = document.getElementById("log");
+logDiv.innerHTML = HISTORY.length ? "" : `<div style="color:#00f0ff88;">[MAYUR'S AI JARVIS]: Ready...</div>`;
+HISTORY.forEach(m => {
+  const c = m.sender === "MAYUR" ? "#00f0ff" : "#00ff88";
+  logDiv.innerHTML += `<div style="margin-bottom:8px;"><strong style="color:${c};">${m.sender}:</strong> <span style="color:#e0faff;">${m.text}</span></div>`;
+});
+logDiv.scrollTop = logDiv.scrollHeight;
+
+function setReactor(label, color) {
+  const r = document.getElementById("reactor");
+  r.innerText = label; r.style.borderColor = color; r.style.boxShadow = `0 0 25px ${color}`;
+}
+
+function changeLanguage() {
+  currentLang = document.getElementById("langSelect").value;
+  if (recognition) {
+    recognition.lang = currentLang === "mr" ? "mr-IN" : "en-US";
+    if (autoLoop && !isBusy) try { recognition.abort(); } catch(e) {}
+  }
+  document.getElementById("status").innerText = currentLang === "mr" ? "भाषा मराठीत बदलली आहे, सर." : "Language switched to English, Sir.";
+}
+
+function sendToPython(text, mode) {
+  const clean = text.trim();
+  if (!clean) return;
+  isBusy = true;
+  if (recognition) try { recognition.stop(); } catch(e) {}
+  setReactor("THINKING", "#ffaa00");
+  document.getElementById("status").innerText = currentLang === "mr" ? "विचार करत आहे, सर..." : "Processing, Sir...";
+  const inputs = window.parent.document.querySelectorAll('input[aria-label="voice_bridge"]');
+  if (inputs.length > 0) {
+    const stInput = inputs[0];
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(stInput, mode + "|" + currentLang + "|" + clean);
+    stInput.dispatchEvent(new Event('input', { bubbles: true }));
+    stInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+  }
+}
+
+function sendTyped() {
+  const inp = document.getElementById("manualInput");
+  if (inp.value.trim()) { const v = inp.value; inp.value = ""; sendToPython(v, "text"); }
+}
+
+function stopJarvis() {
+  autoLoop = false; isBusy = false;
+  audioEl.pause(); audioEl.currentTime = 0;
+  window.speechSynthesis.cancel();
+  if (recognition) try { recognition.abort(); } catch(e) {}
+  setReactor("OFFLINE", "#ff2a55");
+  document.getElementById("status").innerText = currentLang === "mr" ? "जर्विस थांबवला आहे, सर." : "JARVIS paused, Sir.";
+}
+
+function playAudioB64(b64, onDone) {
+  if (!b64) { if (onDone) onDone(); return; }
+  isBusy = true;
+  setReactor("SPEAKING", "#00ff88");
+  document.getElementById("status").innerText = currentLang === "mr" ? "जर्विस बोलत आहे, सर..." : "JARVIS speaking, Sir...";
+  audioEl.src = "data:audio/mp3;base64," + b64;
+  audioEl.onended = () => { isBusy = false; if (onDone) onDone(); };
+  audioEl.onerror = () => { isBusy = false; if (onDone) onDone(); };
+  audioEl.play().catch(() => { isBusy = false; if (onDone) onDone(); });
+}
+
+function startListening() {
+  if (!autoLoop || isBusy || !SpeechRecognition) return;
+  if (!recognition) {
+    recognition = new SpeechRecognition();
+    recognition.interimResults = true;
+    recognition.onresult = (e) => {
+      let interim = "", finalTxt = "";
+      for (let i = e.resultIndex; i < e.results.length; ++i) {
+        if (e.results[i].isFinal) finalTxt += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      if (interim) document.getElementById("liveHear").innerText = "Hearing: " + interim;
+      if (finalTxt.trim()) sendToPython(finalTxt.trim(), "voice");
+    };
+    recognition.onend = () => { if (autoLoop && !isBusy) setTimeout(startListening, 300); };
+  }
+  recognition.lang = currentLang === "mr" ? "mr-IN" : "en-US";
+  try {
+    recognition.start(); setReactor("LISTENING", "#00f0ff");
+    document.getElementById("status").innerText = currentLang === "mr" ? "ऐकत आहे, सर... मराठीत बोला." : "Listening continuously, Sir...";
+  } catch(e) {}
+}
+
+function initJarvis() {
+  autoLoop = true;
+  // Unlock HTML5 audio element on user click
+  audioEl.play().catch(() => {});
+  startListening();
+}
+
+if (WAS_STARTED && LAST_MODE === "voice") {
+  LAST_AUDIO ? playAudioB64(LAST_AUDIO, startListening) : startListening();
+}
+  </script>
