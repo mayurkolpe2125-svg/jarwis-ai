@@ -190,3 +190,17 @@ function startListening() {
   recognition.lang = currentLang === "mr" ? "mr-IN" : "en-US";
   try {
     recognition.start(); setReactor("LISTENING", "#00f0ff");
+    document.getElementById("status").innerText = currentLang === "mr" ? "ऐकत आहे, सर... मराठीत बोला." : "Listening continuously, Sir...";
+  } catch(e) {}
+}
+
+function initJarvis() {
+  autoLoop = true;
+  audioEl.play().catch(() => {});
+  startListening();
+}
+
+if (WAS_STARTED && LAST_MODE === "voice") {
+  LAST_AUDIO ? playAudioB64(LAST_AUDIO, startListening) : startListening();
+}
+  </script>
