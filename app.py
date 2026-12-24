@@ -26,7 +26,8 @@ if not api_key:
 defaults = [
     ("history", []),
     ("last_audio", ""),
-    ("widget", {"type": "none", "value": "", "extra": ""}),
+    ("stage_title", ""),
+    ("stage_html", ""),
     ("auto_started", False),
     ("wake_mode", False),
     ("last_mode", "voice"),
@@ -50,16 +51,16 @@ def make_audio_b64(text, lang):
 
 def find_youtube_video_id(query):
     try:
-        q = urllib.parse.quote_plus(query)
+        q = urllib.parse.quote_plus(query or "lofi chill beats")
         req = urllib.request.Request(
             f"https://youtube.com{q}",
             headers={"User-Agent": "Mozilla/5.0"}
         )
         html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
-        ids = re.findall(r"\"videoId\":\"([a-zA-Z0-9_-]{11})\"", html)
-        return ids[0] if ids else ""
+        ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
+        return ids[0] if ids else "jfKfPfyJRdk"
     except Exception:
-        return ""
+        return "jfKfPfyJRdk"
 
 q = st.text_input("voice_bridge", key="voice_bridge_input")
 if q and q.count("|") >= 4:
@@ -73,7 +74,8 @@ if q and q.count("|") >= 4:
         if mode == "clear":
             st.session_state.history = []
             st.session_state.last_audio = ""
-            st.session_state.widget = {"type": "none", "value": "", "extra": ""}
+            st.session_state.stage_title = ""
+            st.session_state.stage_html = ""
         elif txt:
             st.session_state.last_mode = mode
             st.session_state.auto_started = (mode == "voice")
@@ -93,7 +95,7 @@ if q and q.count("|") >= 4:
                 client = genai.Client(api_key=api_key)
                 prompt = "\n".join([f"{m['sender']}: {m['text']}" for m in st.session_state.history[-8:]])
                 res = client.models.generate_content(
-                    model="gemini-3.5-flash -lite",
+                    model="gemini-3.5-flash-lite",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         system_instruction=sys_msg,
@@ -114,18 +116,24 @@ if q and q.count("|") >= 4:
                 reply = data.get("reply", "Done, Sir.").strip()
                 app_choice = data.get("app", "none")
                 app_query = data.get("query", "").strip()
+                encoded_q = urllib.parse.quote_plus(app_query)
 
                 if app_choice == "close":
-                    st.session_state.widget = {"type": "none", "value": "", "extra": ""}
+                    st.session_state.stage_title = ""
+                    st.session_state.stage_html = ""
                 elif app_choice == "youtube":
-                    vid = find_youtube_video_id(app_query or "chill lofi beats")
-                    st.session_state.widget = {"type": "youtube", "value": vid, "extra": app_query}
+                    vid = find_youtube_video_id(app_query)
+                    st.session_state.stage_title = f"▶ YOUTUBE: {app_query or 'Playing'}"
+                    st.session_state.stage_html = f'<iframe width="100%" height="200" src="https://youtube.com{vid}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>'
                 elif app_choice == "spotify":
-                    st.session_state.widget = {"type": "spotify", "value": urllib.parse.quote_plus(app_query), "extra": app_query}
+                    st.session_state.stage_title = f"🎵 SPOTIFY: {app_query or 'Playlist'}"
+                    st.session_state.stage_html = f'<iframe src="https://spotify.com" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" style="border-radius:8px;"></iframe><div style="margin-top:6px;"><a href="https://spotify.com{encoded_q}" target="_blank" style="color:#1db954;font-size:12px;">Search "{app_query}" in Spotify ↗</a></div>'
                 elif app_choice == "google":
-                    st.session_state.widget = {"type": "google", "value": urllib.parse.quote_plus(app_query), "extra": app_query}
+                    st.session_state.stage_title = f"🔍 WEB SEARCH: {app_query}"
+                    st.session_state.stage_html = f'<iframe src="https://bing.com{encoded_q}" width="100%" height="210" frameborder="0" style="border-radius:8px;background:#fff;"></iframe>'
                 elif app_choice == "whatsapp":
-                    st.session_state.widget = {"type": "whatsapp", "value": urllib.parse.quote_plus(app_query), "extra": app_query}
+                    st.session_state.stage_title = "💬 WHATSAPP DISPATCH"
+                    st.session_state.stage_html = f'<div style="padding:8px;"><div style="color:#e0faff;margin-bottom:8px;">Message: "{app_query}"</div><a href="https://whatsapp.com{encoded_q}" target="_blank" style="background:#25d366;color:#030812;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold;">Send via WhatsApp ↗</a></div>'
             except Exception as e:
                 reply = f"Apologies Sir, error: {e}"
 
@@ -139,7 +147,8 @@ with open(hud_path, "r", encoding="utf-8") as f:
 hud = (
     hud.replace("__HISTORY__", json.dumps(st.session_state.history))
        .replace("__LAST_AUDIO__", json.dumps(st.session_state.last_audio))
-       .replace("__WIDGET__", json.dumps(st.session_state.widget))
+       .replace("__STAGE_TITLE__", json.dumps(st.session_state.stage_title))
+       .replace("__STAGE_HTML__", json.dumps(st.session_state.stage_html))
        .replace("__WAS_STARTED__", "true" if st.session_state.auto_started else "false")
        .replace("__WAKE_MODE__", "true" if st.session_state.wake_mode else "false")
        .replace("__LAST_MODE__", json.dumps(st.session_state.last_mode))
