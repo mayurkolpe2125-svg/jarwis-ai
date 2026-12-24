@@ -94,8 +94,18 @@ if q and q.count("|") >= 4:
             st.session_state.history.append({"sender": "J.A.R.V.I.S.", "text": reply})
             st.session_state.last_audio = make_audio_b64(reply, lang) if mode == "voice" else ""
 
-HUD_HTML = """
-<div style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:18px;text-align:center;font-family:monospace;color:#00f0ff;">
+state_payload = json.dumps({
+    "history": st.session_state.history,
+    "last_audio": st.session_state.last_audio,
+    "launch_url": st.session_state.launch_url,
+    "was_started": st.session_state.auto_started,
+    "wake_mode": st.session_state.wake_mode,
+    "last_mode": st.session_state.last_mode,
+    "saved_lang": st.session_state.lang,
+})
+
+html_body = """
+<div id="jarvisRoot" style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:18px;text-align:center;font-family:monospace;color:#00f0ff;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #00f0ff33;padding-bottom:8px;">
     <span style="font-size:12px;">MAYUR'S AI // <span id="istClock">BOOTING...</span></span>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -126,30 +136,15 @@ HUD_HTML = """
   </div>
   <audio id="jarvisAudio" style="display:none;"></audio>
 </div>
-"""
-
-JS_CODE = """
-<script>
-const HISTORY = __HISTORY__;
-const LAST_AUDIO = __LAST_AUDIO__;
-const LAUNCH_URL = __LAUNCH_URL__;
-const WAS_STARTED = __WAS_STARTED__;
-const LAST_MODE = __LAST_MODE__;
-let currentLang = __SAVED_LANG__;
-let wakeWordOnly = __WAKE_MODE__;
-
-const langSel = document.getElementById("langSelect");
-const wakeChk = document.getElementById("wakeToggle");
-const statusEl = document.getElementById("status");
-const liveHearEl = document.getElementById("liveHear");
-const reactorEl = document.getElementById("reactor");
-const logDiv = document.getElementById("log");
-const audioEl = document.getElementById("jarvisAudio");
-const launchLink = document.getElementById("launchLink");
-const btnReplay = document.getElementById("btnReplay");
-
-langSel.value = currentLang;
-wakeChk.checked = wakeWordOnly;
-if (LAST_AUDIO) btnReplay.style.display = "inline-block";
-
-function tickClock() {
+<img src="x" style="display:none;" onerror="
+const CFG = JSON.parse(this.getAttribute('data-cfg'));
+const langSel = document.getElementById('langSelect');
+const wakeChk = document.getElementById('wakeToggle');
+const statusEl = document.getElementById('status');
+const liveHearEl = document.getElementById('liveHear');
+const reactorEl = document.getElementById('reactor');
+const logDiv = document.getElementById('log');
+const audioEl = document.getElementById('jarvisAudio');
+const launchLink = document.getElementById('launchLink');
+const btnReplay = document.getElementById('btnReplay');
+let currentLang = CFG.saved_lang;
