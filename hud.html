@@ -1,5 +1,4 @@
 <div style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:18px;text-align:center;font-family:monospace;color:#00f0ff;box-shadow:0 0 20px #00f0ff33;">
-  <!-- Top HUD Bar -->
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #00f0ff33;padding-bottom:8px;">
     <span style="font-size:12px;letter-spacing:1.5px;">MAYUR'S AI // <span id="istClock">--:--:-- IST</span></span>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -13,7 +12,6 @@
     </div>
   </div>
 
-  <!-- Quick App Control Deck (4 Apps) -->
   <div style="display:flex;justify-content:center;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
     <button onclick="openApp('https://youtube.com')" style="background:#030812;color:#ff4444;border:1px solid #ff444488;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">▶ YouTube</button>
     <button onclick="openApp('https://whatsapp.com')" style="background:#030812;color:#25d366;border:1px solid #25d36688;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">💬 WhatsApp</button>
@@ -21,10 +19,8 @@
     <button onclick="openApp('https://google.com')" style="background:#030812;color:#4da6ff;border:1px solid #4da6ff88;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">🔍 Google</button>
   </div>
 
-  <!-- Arc Reactor -->
   <div id="reactor" style="width:95px;height:95px;margin:0 auto 12px;border-radius:50%;border:4px solid #00f0ff;box-shadow:0 0 25px #00f0ff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;transition:all 0.3s;">STANDBY</div>
 
-  <!-- Control Buttons -->
   <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
     <button onclick="initJarvis()" style="background:#00f0ff;color:#030812;border:none;padding:9px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">⚡ START VOICE</button>
     <button onclick="stopJarvis()" style="background:#ff2a55;color:#fff;border:none;padding:9px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">🛑 STOP</button>
@@ -36,10 +32,8 @@
   <div id="status" style="font-size:13px;color:#7ef9ff;">Standby: Try "Play music on YouTube" or "Open WhatsApp", Sir.</div>
   <div id="liveHear" style="font-size:12px;color:#ffaa00;min-height:18px;margin-top:4px;"></div>
 
-  <!-- Conversation Log -->
   <div id="log" style="margin-top:10px;text-align:left;background:#030812;padding:12px;border-radius:10px;height:180px;overflow-y:auto;border:1px solid #00f0ff44;font-size:13px;"></div>
 
-  <!-- Text Input -->
   <div style="margin-top:10px;display:flex;gap:8px;">
     <input id="manualInput" type="text" placeholder="Say or type: 'Open Spotify', 'Search Pune on Google'..." onkeydown="if(event.key==='Enter') sendTyped()" style="flex:1;background:#030812;border:1px solid #00f0ff;color:#00f0ff;padding:9px;border-radius:6px;">
     <button onclick="sendTyped()" style="background:#00f0ff;color:#030812;border:none;padding:9px 16px;font-weight:bold;border-radius:6px;cursor:pointer;">SEND</button>
@@ -71,12 +65,10 @@ function openApp(url) {
   }
 }
 
-// Auto-launch requested app if Gemini returned a URL
 if (LAUNCH_URL) {
   openApp(LAUNCH_URL);
 }
 
-// Live IST Clock
 function updateClock() {
   const now = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: true });
   document.getElementById("istClock").innerText = now + " IST";
@@ -84,7 +76,6 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-// Safe DOM Log Rendering
 const logDiv = document.getElementById("log");
 if (!HISTORY.length) {
   logDiv.innerHTML = `<div style="color:#00f0ff88;">[MAYUR'S AI JARVIS]: Connected to YouTube, WhatsApp, Spotify & Google, Sir.</div>`;
@@ -185,10 +176,17 @@ function playAudioB64(b64, onDone) {
 }
 
 function startListening() {
-  if (!autoLoop || isBusy || !SpeechRecognition) return;
+  if (!autoLoop || isBusy) return;
+  if (!SpeechRecognition) {
+    document.getElementById("status").innerText = "SpeechRecognition not supported in this browser, Sir.";
+    return;
+  }
   if (!recognition) {
     recognition = new SpeechRecognition();
     recognition.interimResults = true;
     recognition.onresult = (e) => {
       let interim = "", finalTxt = "";
       for (let i = e.resultIndex; i < e.results.length; ++i) {
+        if (e.results[i].isFinal) finalTxt += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
