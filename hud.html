@@ -12,15 +12,13 @@
     </div>
   </div>
 
-  <!-- In-HUD App Switcher Bar -->
   <div style="display:flex;justify-content:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-    <button onclick="sendToPython('Play trending music on YouTube','text')" style="background:#030812;color:#ff4444;border:1px solid #ff444488;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">▶ YouTube</button>
-    <button onclick="sendToPython('Open WhatsApp message','text')" style="background:#030812;color:#25d366;border:1px solid #25d36688;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">💬 WhatsApp</button>
+    <button onclick="sendToPython('Play lo-fi music on YouTube','text')" style="background:#030812;color:#ff4444;border:1px solid #ff444488;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">▶ YouTube</button>
+    <button onclick="sendToPython('Open WhatsApp message Hello','text')" style="background:#030812;color:#25d366;border:1px solid #25d36688;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">💬 WhatsApp</button>
     <button onclick="sendToPython('Open Spotify','text')" style="background:#030812;color:#1db954;border:1px solid #1db95488;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">🎵 Spotify</button>
-    <button onclick="sendToPython('Search Pune news on Google','text')" style="background:#030812;color:#4da6ff;border:1px solid #4da6ff88;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">🔍 Google</button>
+    <button onclick="sendToPython('Search Pune weather on Google','text')" style="background:#030812;color:#4da6ff;border:1px solid #4da6ff88;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">🔍 Google</button>
   </div>
 
-  <!-- Embedded App Stage (Plays Inside JARVIS!) -->
   <div id="appStage" style="display:none;background:#030812;border:1px solid #00f0ff88;border-radius:10px;padding:10px;margin-bottom:12px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
       <span id="stageTitle" style="font-size:11px;color:#ffaa00;">ACTIVE MODULE</span>
@@ -49,7 +47,7 @@
 </div>
 
 <script>
-const HISTORY = __HISTORY__, LAST_AUDIO = __LAST_AUDIO__, WIDGET = __WIDGET__, WAS_STARTED = __WAS_STARTED__, LAST_MODE = __LAST_MODE__;
+const HISTORY = __HISTORY__, LAST_AUDIO = __LAST_AUDIO__, STAGE_TITLE = __STAGE_TITLE__, STAGE_HTML = __STAGE_HTML__, WAS_STARTED = __WAS_STARTED__, LAST_MODE = __LAST_MODE__;
 let currentLang = __SAVED_LANG__, wakeWordOnly = __WAKE_MODE__, recognition = null, autoLoop = WAS_STARTED, isBusy = false;
 const audioEl = document.getElementById("jarvisAudio"), logDiv = document.getElementById("log");
 
@@ -65,22 +63,10 @@ function closeStage() {
   document.getElementById("stageBody").innerHTML = "";
 }
 
-if (WIDGET && WIDGET.type !== "none") {
-  const stage = document.getElementById("appStage"), body = document.getElementById("stageBody"), title = document.getElementById("stageTitle");
-  stage.style.display = "block";
-  if (WIDGET.type === "youtube" && WIDGET.value) {
-    title.innerText = "▶ YOUTUBE PLAYER: " + (WIDGET.extra || "Playing");
-    body.innerHTML = `<iframe width="100%" height="200" src="https://youtube.com{WIDGET.value}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
-  } else if (WIDGET.type === "spotify") {
-    title.innerText = "🎵 SPOTIFY MODULE: " + (WIDGET.extra || "Music");
-    body.innerHTML = `<iframe src="https://spotify.com" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" style="border-radius:8px;"></iframe><div style="margin-top:6px;"><a href="https://spotify.com{WIDGET.value}" target="_blank" style="color:#1db954;font-size:12px;">Open Full Search in Spotify ↗</a></div>`;
-  } else if (WIDGET.type === "google") {
-    title.innerText = "🔍 WEB SEARCH: " + WIDGET.extra;
-    body.innerHTML = `<iframe src="https://bing.com{WIDGET.value}" width="100%" height="210" frameborder="0" style="border-radius:8px;background:#fff;"></iframe>`;
-  } else if (WIDGET.type === "whatsapp") {
-    title.innerText = "💬 WHATSAPP DISPATCH";
-    body.innerHTML = `<div style="padding:8px;"><div style="color:#e0faff;margin-bottom:8px;">Ready message: "${WIDGET.extra}"</div><a href="https://whatsapp.com{WIDGET.value}" target="_blank" style="background:#25d366;color:#030812;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold;">Send via WhatsApp ↗</a></div>`;
-  }
+if (STAGE_HTML) {
+  document.getElementById("appStage").style.display = "block";
+  document.getElementById("stageTitle").innerText = STAGE_TITLE || "ACTIVE MODULE";
+  document.getElementById("stageBody").innerHTML = STAGE_HTML;
 }
 
 logDiv.innerHTML = HISTORY.length ? "" : "<div style='color:#00f0ff88;'>[MAYUR'S AI JARVIS]: All apps ready inside HUD, Sir.</div>";
@@ -139,3 +125,20 @@ function startListening() {
     recognition = new SR(); recognition.interimResults = true;
     recognition.onresult = (e) => {
       let interim = "", finalTxt = "";
+      for (let i = e.resultIndex; i < e.results.length; ++i) e.results[i].isFinal ? finalTxt += e.results[i][0].transcript : interim += e.results[i][0].transcript;
+      if (interim) document.getElementById("liveHear").innerText = "Hearing: " + interim;
+      if (finalTxt.trim()) {
+        let s = finalTxt.trim(); document.getElementById("liveHear").innerText = "";
+        if (wakeWordOnly && !s.toLowerCase().includes("jarvis") && !s.includes("जर्विस")) { document.getElementById("status").innerText = "Say 'Jarvis' first, Sir."; return; }
+        sendToPython(s.replace(/hey jarvis|jarvis|जर्विस/gi, "").trim() || "Yes Sir?", "voice");
+      }
+    };
+    recognition.onend = () => { if (autoLoop && !isBusy) setTimeout(startListening, 300); };
+  }
+  recognition.lang = currentLang === "mr" ? "mr-IN" : "en-US";
+  try { recognition.start(); setReactor("LISTENING", "#00f0ff"); document.getElementById("status").innerText = "Listening continuously, Sir..."; } catch(e) {}
+}
+
+function initJarvis() { autoLoop = true; audioEl.play().catch(() => {}); startListening(); }
+if (WAS_STARTED && LAST_MODE === "voice") LAST_AUDIO ? playAudioB64(LAST_AUDIO, startListening) : startListening();
+</script>
