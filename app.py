@@ -105,7 +105,7 @@ if q and q.count("|") >= 3:
                     vid = get_yt_id(app_query)
                     st.session_state.stage_html = f'<iframe width="100%" height="190" src="https://youtube.com{vid}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>'
                 elif app_name == "spotify":
-                    st.session_state.stage_html = f'<iframe src="https://spotify.com" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" style="border-radius:8px;"></iframe><div style="margin-top:4px;"><a href="https://spotify.com{enc}" target="_blank" style="color:#1db954;font-size:12px;">Open "{app_query}" in Spotify ↗</a></div>'
+                    st.session_state.stage_html = f'<iframe src="https://spotify.com" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" style="border-radius:8px;"></iframe>'
                 elif app_name == "google":
                     st.session_state.stage_html = f'<iframe src="https://bing.com{enc}" width="100%" height="200" frameborder="0" style="border-radius:8px;background:#fff;"></iframe>'
                 elif app_name == "whatsapp":
