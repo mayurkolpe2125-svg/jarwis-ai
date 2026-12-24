@@ -27,6 +27,8 @@ for k, v in [("history", []), ("last_reply", ""), ("last_audio", ""), ("stage_ht
     if k not in st.session_state:
         st.session_state[k] = v
 
+S = chr(47)
+
 def make_audio_b64(text, lang):
     try:
         clean = text.replace("*", "").replace("#", "").replace("`", "")
@@ -41,7 +43,7 @@ def make_audio_b64(text, lang):
 def get_yt_id(query):
     try:
         q = urllib.parse.quote_plus(query or "lofi chill beats")
-        url = "https://youtube.com" + q
+        url = "https:" + S + S + "https://youtube.com" + S + "results?search_query=" + q
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
         ids = re.findall(r'"videoId":"([a-zA-Z0-9_-]{11})"', html)
@@ -103,17 +105,17 @@ if q and q.count("|") >= 3:
                     st.session_state.stage_html = ""
                 elif app_name == "youtube":
                     vid = get_yt_id(app_query)
-                    yt_src = "https://youtube.com" + vid + "?autoplay=1"
+                    yt_src = "https:" + S + S + "https://youtube.com" + S + "embed" + S + vid + "?autoplay=1"
                     st.session_state.stage_html = f'<iframe width="100%" height="190" src="{yt_src}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>'
                 elif app_name == "spotify":
-                    sp_src = "https://spotify.com"
-                    sp_link = "https://spotify.com" + enc
+                    sp_src = "https:" + S + S + "https://spotify.com" + S + "embed" + S + "playlist" + S + "37i9dQZF1DX0XUfTFmNBRM?utm_source=generator&theme=0"
+                    sp_link = "https:" + S + S + "https://spotify.com" + S + "search" + S + enc
                     st.session_state.stage_html = f'<iframe src="{sp_src}" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" style="border-radius:8px;"></iframe><div style="margin-top:4px;"><a href="{sp_link}" target="_blank" style="color:#1db954;font-size:12px;">Search "{app_query}" in Spotify ↗</a></div>'
                 elif app_name == "google":
-                    bg_src = "https://bing.com" + enc
+                    bg_src = "https:" + S + S + "https://bing.com" + S + "search?q=" + enc
                     st.session_state.stage_html = f'<iframe src="{bg_src}" width="100%" height="200" frameborder="0" style="border-radius:8px;background:#fff;"></iframe>'
                 elif app_name == "whatsapp":
-                    wa_link = "https://wa.me" + enc
+                    wa_link = "https:" + S + S + "wa.me" + S + "?text=" + enc
                     st.session_state.stage_html = f'<div style="padding:8px;color:#e0faff;">Message: "{app_query}" &nbsp; <a href="{wa_link}" target="_blank" style="background:#25d366;color:#030812;padding:6px 12px;border-radius:6px;text-decoration:none;font-weight:bold;">Send WhatsApp ↗</a></div>'
             except Exception as e:
                 reply = f"Apologies Sir, error: {e}"
