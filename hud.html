@@ -1,4 +1,4 @@
-<div style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:18px;text-align:center;font-family:monospace;color:#00f0ff;">
+<div style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:16px;text-align:center;font-family:monospace;color:#00f0ff;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #00f0ff33;padding-bottom:8px;">
     <span style="font-size:12px;">MAYUR'S AI // <span id="istClock">BOOTING...</span></span>
     <div style="display:flex;gap:6px;align-items:center;">
@@ -12,33 +12,44 @@
     </div>
   </div>
 
-  <div style="display:flex;justify-content:center;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
-    <a href="https://youtube.com" target="_blank" style="text-decoration:none;background:#030812;color:#ff4444;border:1px solid #ff444488;padding:4px 10px;border-radius:6px;font-size:11px;">▶ YouTube</a>
-    <a href="https://whatsapp.com" target="_blank" style="text-decoration:none;background:#030812;color:#25d366;border:1px solid #25d36688;padding:4px 10px;border-radius:6px;font-size:11px;">💬 WhatsApp</a>
-    <a href="https://spotify.com" target="_blank" style="text-decoration:none;background:#030812;color:#1db954;border:1px solid #1db95488;padding:4px 10px;border-radius:6px;font-size:11px;">🎵 Spotify</a>
-    <a href="https://google.com" target="_blank" style="text-decoration:none;background:#030812;color:#4da6ff;border:1px solid #4da6ff88;padding:4px 10px;border-radius:6px;font-size:11px;">🔍 Google</a>
+  <!-- In-HUD App Switcher Bar -->
+  <div style="display:flex;justify-content:center;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+    <button onclick="sendToPython('Play trending music on YouTube','text')" style="background:#030812;color:#ff4444;border:1px solid #ff444488;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">▶ YouTube</button>
+    <button onclick="sendToPython('Open WhatsApp message','text')" style="background:#030812;color:#25d366;border:1px solid #25d36688;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">💬 WhatsApp</button>
+    <button onclick="sendToPython('Open Spotify','text')" style="background:#030812;color:#1db954;border:1px solid #1db95488;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">🎵 Spotify</button>
+    <button onclick="sendToPython('Search Pune news on Google','text')" style="background:#030812;color:#4da6ff;border:1px solid #4da6ff88;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer;">🔍 Google</button>
   </div>
 
-  <div id="reactor" style="width:95px;height:95px;margin:0 auto 12px;border-radius:50%;border:4px solid #00f0ff;box-shadow:0 0 25px #00f0ff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;">STANDBY</div>
-
-  <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-    <button onclick="initJarvis()" style="background:#00f0ff;color:#030812;border:none;padding:9px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">⚡ START AUTO-VOICE</button>
-    <button onclick="stopJarvis()" style="background:#ff2a55;color:#fff;border:none;padding:9px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">🛑 STOP</button>
-    <a id="launchLink" href="#" target="_blank" style="display:none;background:#ffaa00;color:#030812;text-decoration:none;padding:9px 12px;font-weight:bold;border-radius:8px;font-size:12px;">🚀 OPEN APP</a>
-    <button onclick="sendToPython('reset','clear')" style="background:transparent;color:#00f0ff;border:1px solid #00f0ff66;padding:9px 11px;border-radius:8px;cursor:pointer;">🗑️ CLEAR</button>
+  <!-- Embedded App Stage (Plays Inside JARVIS!) -->
+  <div id="appStage" style="display:none;background:#030812;border:1px solid #00f0ff88;border-radius:10px;padding:10px;margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span id="stageTitle" style="font-size:11px;color:#ffaa00;">ACTIVE MODULE</span>
+      <button onclick="closeStage()" style="background:#ff2a55;color:#fff;border:none;border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;">✖ CLOSE</button>
+    </div>
+    <div id="stageBody"></div>
   </div>
 
-  <div id="status" style="font-size:13px;color:#7ef9ff;">Standby: Ready, Sir.</div>
+  <div id="reactor" style="width:86px;height:86px;margin:0 auto 10px;border-radius:50%;border:4px solid #00f0ff;box-shadow:0 0 25px #00f0ff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;">STANDBY</div>
+
+  <div style="display:flex;justify-content:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+    <button onclick="initJarvis()" style="background:#00f0ff;color:#030812;border:none;padding:8px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">⚡ START AUTO-VOICE</button>
+    <button onclick="stopJarvis()" style="background:#ff2a55;color:#fff;border:none;padding:8px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">🛑 STOP</button>
+    <button onclick="sendToPython('reset','clear')" style="background:transparent;color:#00f0ff;border:1px solid #00f0ff66;padding:8px 11px;border-radius:8px;cursor:pointer;">🗑️ CLEAR</button>
+  </div>
+
+  <div id="status" style="font-size:13px;color:#7ef9ff;">Standby: All 4 apps embedded inside JARVIS, Sir.</div>
   <div id="liveHear" style="font-size:12px;color:#ffaa00;min-height:18px;margin-top:4px;"></div>
-  <div id="log" style="margin-top:10px;text-align:left;background:#030812;padding:12px;border-radius:10px;height:180px;overflow-y:auto;border:1px solid #00f0ff44;font-size:13px;"></div>
+  <div id="log" style="margin-top:8px;text-align:left;background:#030812;padding:10px;border-radius:10px;height:150px;overflow-y:auto;border:1px solid #00f0ff44;font-size:13px;"></div>
 
-  <div style="margin-top:10px;display:flex;gap:8px;">
-    <input id="manualInput" type="text" placeholder="Type command here..." onkeydown="if(event.key==='Enter') sendTyped()" style="flex:1;background:#030812;border:1px solid #00f0ff;color:#00f0ff;padding:9px;border-radius:6px;">
+  <div style="margin-top:8px;display:flex;gap:8px;">
+    <input id="manualInput" type="text" placeholder="Say or type: 'Play Kesariya on YouTube', 'Search Pune'..." onkeydown="if(event.key==='Enter') sendTyped()" style="flex:1;background:#030812;border:1px solid #00f0ff;color:#00f0ff;padding:9px;border-radius:6px;">
     <button onclick="sendTyped()" style="background:#00f0ff;color:#030812;border:none;padding:9px 16px;font-weight:bold;border-radius:6px;cursor:pointer;">SEND</button>
   </div>
   <audio id="jarvisAudio" style="display:none;"></audio>
-</div><script>
-const HISTORY = __HISTORY__, LAST_AUDIO = __LAST_AUDIO__, LAUNCH_URL = __LAUNCH_URL__, WAS_STARTED = __WAS_STARTED__, LAST_MODE = __LAST_MODE__;
+</div>
+
+<script>
+const HISTORY = __HISTORY__, LAST_AUDIO = __LAST_AUDIO__, WIDGET = __WIDGET__, WAS_STARTED = __WAS_STARTED__, LAST_MODE = __LAST_MODE__;
 let currentLang = __SAVED_LANG__, wakeWordOnly = __WAKE_MODE__, recognition = null, autoLoop = WAS_STARTED, isBusy = false;
 const audioEl = document.getElementById("jarvisAudio"), logDiv = document.getElementById("log");
 
@@ -49,19 +60,37 @@ setInterval(() => {
   document.getElementById("istClock").innerText = new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: true }) + " IST";
 }, 1000);
 
-logDiv.innerHTML = HISTORY.length ? "" : "<div style='color:#00f0ff88;'>[MAYUR'S AI JARVIS]: Ready...</div>";
+function closeStage() {
+  document.getElementById("appStage").style.display = "none";
+  document.getElementById("stageBody").innerHTML = "";
+}
+
+if (WIDGET && WIDGET.type !== "none") {
+  const stage = document.getElementById("appStage"), body = document.getElementById("stageBody"), title = document.getElementById("stageTitle");
+  stage.style.display = "block";
+  if (WIDGET.type === "youtube" && WIDGET.value) {
+    title.innerText = "▶ YOUTUBE PLAYER: " + (WIDGET.extra || "Playing");
+    body.innerHTML = `<iframe width="100%" height="200" src="https://youtube.com{WIDGET.value}?autoplay=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
+  } else if (WIDGET.type === "spotify") {
+    title.innerText = "🎵 SPOTIFY MODULE: " + (WIDGET.extra || "Music");
+    body.innerHTML = `<iframe src="https://spotify.com" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media" style="border-radius:8px;"></iframe><div style="margin-top:6px;"><a href="https://spotify.com{WIDGET.value}" target="_blank" style="color:#1db954;font-size:12px;">Open Full Search in Spotify ↗</a></div>`;
+  } else if (WIDGET.type === "google") {
+    title.innerText = "🔍 WEB SEARCH: " + WIDGET.extra;
+    body.innerHTML = `<iframe src="https://bing.com{WIDGET.value}" width="100%" height="210" frameborder="0" style="border-radius:8px;background:#fff;"></iframe>`;
+  } else if (WIDGET.type === "whatsapp") {
+    title.innerText = "💬 WHATSAPP DISPATCH";
+    body.innerHTML = `<div style="padding:8px;"><div style="color:#e0faff;margin-bottom:8px;">Ready message: "${WIDGET.extra}"</div><a href="https://whatsapp.com{WIDGET.value}" target="_blank" style="background:#25d366;color:#030812;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold;">Send via WhatsApp ↗</a></div>`;
+  }
+}
+
+logDiv.innerHTML = HISTORY.length ? "" : "<div style='color:#00f0ff88;'>[MAYUR'S AI JARVIS]: All apps ready inside HUD, Sir.</div>";
 HISTORY.forEach(m => {
-  const d = document.createElement("div"); d.style.marginBottom = "8px";
+  const d = document.createElement("div"); d.style.marginBottom = "6px";
   d.innerHTML = `<strong style="color:${m.sender==='MAYUR'?'#00f0ff':'#00ff88'}">${m.sender}: </strong>`;
   const s = document.createElement("span"); s.style.color = "#e0faff"; s.textContent = m.text;
   d.appendChild(s); logDiv.appendChild(d);
 });
 logDiv.scrollTop = logDiv.scrollHeight;
-
-if (LAUNCH_URL) {
-  const lnk = document.getElementById("launchLink"); lnk.href = LAUNCH_URL; lnk.style.display = "inline-block";
-  if (!window.open(LAUNCH_URL, "_blank")) document.getElementById("status").innerText = "Pop-up blocked—click 🚀 OPEN APP, Sir.";
-}
 
 function setReactor(lbl, col) {
   const r = document.getElementById("reactor"); r.innerText = lbl; r.style.borderColor = col; r.style.boxShadow = `0 0 25px ${col}`;
@@ -90,7 +119,7 @@ function sendTyped() {
 }
 
 function stopJarvis() {
-  autoLoop = false; isBusy = false; audioEl.pause(); audioEl.currentTime = 0;
+  autoLoop = false; isBusy = false; audioEl.pause(); audioEl.currentTime = 0; closeStage();
   if (recognition) try { recognition.abort(); } catch(e) {}
   setReactor("OFFLINE", "#ff2a55"); document.getElementById("status").innerText = "JARVIS paused, Sir.";
 }
@@ -110,21 +139,3 @@ function startListening() {
     recognition = new SR(); recognition.interimResults = true;
     recognition.onresult = (e) => {
       let interim = "", finalTxt = "";
-      for (let i = e.resultIndex; i < e.results.length; ++i) e.results[i].isFinal ? finalTxt += e.results[i][0].transcript : interim += e.results[i][0].transcript;
-      if (interim) document.getElementById("liveHear").innerText = "Hearing: " + interim;
-      if (finalTxt.trim()) {
-        let s = finalTxt.trim(); document.getElementById("liveHear").innerText = "";
-        if (wakeWordOnly && !s.toLowerCase().includes("jarvis") && !s.includes("जर्विस")) { document.getElementById("status").innerText = "Say 'Jarvis' first, Sir."; return; }
-        sendToPython(s.replace(/hey jarvis|jarvis|जर्विस/gi, "").trim() || "Yes Sir?", "voice");
-      }
-    };
-    recognition.onend = () => { if (autoLoop && !isBusy) setTimeout(startListening, 300); };
-  }
-  recognition.lang = currentLang === "mr" ? "mr-IN" : "en-US";
-  try { recognition.start(); setReactor("LISTENING", "#00f0ff"); document.getElementById("status").innerText = "Listening, Sir..."; } catch(e) {}
-}
-
-function initJarvis() { autoLoop = true; audioEl.play().catch(() => {}); startListening(); }
-if (WAS_STARTED && LAST_MODE === "voice") LAST_AUDIO ? playAudioB64(LAST_AUDIO, startListening) : startListening();
-</script>
-
