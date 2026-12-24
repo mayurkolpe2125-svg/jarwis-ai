@@ -3,9 +3,9 @@ import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 from gtts import gTTS
-import io, base64, json, os, urllib.parse
+import io, base64, json, os, urllib.parse, urllib.request, re
 
-st.set_page_config(page_title="J.A.R.V.I.S. // MAYUR'S AI JARVIS", page_icon="🦾", layout="centered")
+st.set_page_config(page_title="J.A.R.V.I.S. // ALL-IN-ONE HUD", page_icon="🦾", layout="centered")
 
 st.markdown("""<style>
 .stApp { background-color: #030812; color: #00f0ff; }
@@ -13,7 +13,7 @@ h1 { color: #00f0ff !important; text-shadow: 0 0 15px #00f0ff; font-family: mono
 div[data-testid="stTextInput"] { opacity: 0; height: 0px; overflow: hidden; margin: 0; padding: 0; }
 </style>""", unsafe_allow_html=True)
 
-st.title("J.A.R.V.I.S. // AUTO-MODE")
+st.title("J.A.R.V.I.S. // OMNI-HUD")
 
 api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
 if not api_key:
@@ -25,9 +25,8 @@ if not api_key:
 
 defaults = [
     ("history", []),
-    ("last_reply", ""),
     ("last_audio", ""),
-    ("launch_url", ""),
+    ("widget", {"type": "none", "value": "", "extra": ""}),
     ("auto_started", False),
     ("wake_mode", False),
     ("last_mode", "voice"),
@@ -49,18 +48,18 @@ def make_audio_b64(text, lang):
     except Exception:
         return ""
 
-def build_app_url(app_name, query):
-    q = urllib.parse.quote_plus(query.strip()) if query else ""
-    a = app_name.lower().strip()
-    if a == "youtube":
-        return f"https://youtube.com{q}" if q else "https://youtube.com"
-    if a == "whatsapp":
-        return f"https://whatsapp.com{q}" if q else "https://whatsapp.com"
-    if a == "spotify":
-        return f"https://spotify.com{q}" if q else "https://spotify.com"
-    if a == "google":
-        return f"https://google.com{q}" if q else "https://google.com"
-    return ""
+def find_youtube_video_id(query):
+    try:
+        q = urllib.parse.quote_plus(query)
+        req = urllib.request.Request(
+            f"https://youtube.com{q}",
+            headers={"User-Agent": "Mozilla/5.0"}
+        )
+        html = urllib.request.urlopen(req, timeout=5).read().decode("utf-8", errors="ignore")
+        ids = re.findall(r"\"videoId\":\"([a-zA-Z0-9_-]{11})\"", html)
+        return ids[0] if ids else ""
+    except Exception:
+        return ""
 
 q = st.text_input("voice_bridge", key="voice_bridge_input")
 if q and q.count("|") >= 4:
@@ -70,12 +69,11 @@ if q and q.count("|") >= 4:
         st.session_state.last_msg_id = msg_id
         st.session_state.lang = lang
         st.session_state.wake_mode = (wake_flag == "1")
-        st.session_state.launch_url = ""
 
         if mode == "clear":
             st.session_state.history = []
-            st.session_state.last_reply = ""
             st.session_state.last_audio = ""
+            st.session_state.widget = {"type": "none", "value": "", "extra": ""}
         elif txt:
             st.session_state.last_mode = mode
             st.session_state.auto_started = (mode == "voice")
@@ -88,14 +86,14 @@ if q and q.count("|") >= 4:
             )
             sys_msg = (
                 f"You are Mayur's AI JARVIS. {lang_rule} Keep 'reply' under 3 sentences. "
-                "You control 4 apps: 'youtube', 'whatsapp', 'spotify', 'google'. "
-                "If the user asks to open, search, play, or message on one of these 4 apps, set 'app' to that app and 'query' to the search text; otherwise 'none' and ''."
+                "You control 4 built-in HUD apps: 'youtube', 'spotify', 'google', 'whatsapp', plus 'close' (if user says stop music/close player). "
+                "Set 'app' to one of ['none','youtube','spotify','google','whatsapp','close'] and 'query' to the song/search/message text."
             )
             try:
                 client = genai.Client(api_key=api_key)
                 prompt = "\n".join([f"{m['sender']}: {m['text']}" for m in st.session_state.history[-8:]])
                 res = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
+                    model="gemini-3.5-flash -lite",
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         system_instruction=sys_msg,
@@ -105,7 +103,7 @@ if q and q.count("|") >= 4:
                             "type": "OBJECT",
                             "properties": {
                                 "reply": {"type": "STRING"},
-                                "app": {"type": "STRING", "enum": ["none", "youtube", "whatsapp", "spotify", "google"]},
+                                "app": {"type": "STRING", "enum": ["none", "youtube", "spotify", "google", "whatsapp", "close"]},
                                 "query": {"type": "STRING"}
                             },
                             "required": ["reply", "app", "query"]
@@ -114,13 +112,24 @@ if q and q.count("|") >= 4:
                 )
                 data = json.loads(res.text)
                 reply = data.get("reply", "Done, Sir.").strip()
-                if data.get("app", "none") != "none":
-                    st.session_state.launch_url = build_app_url(data["app"], data.get("query", ""))
+                app_choice = data.get("app", "none")
+                app_query = data.get("query", "").strip()
+
+                if app_choice == "close":
+                    st.session_state.widget = {"type": "none", "value": "", "extra": ""}
+                elif app_choice == "youtube":
+                    vid = find_youtube_video_id(app_query or "chill lofi beats")
+                    st.session_state.widget = {"type": "youtube", "value": vid, "extra": app_query}
+                elif app_choice == "spotify":
+                    st.session_state.widget = {"type": "spotify", "value": urllib.parse.quote_plus(app_query), "extra": app_query}
+                elif app_choice == "google":
+                    st.session_state.widget = {"type": "google", "value": urllib.parse.quote_plus(app_query), "extra": app_query}
+                elif app_choice == "whatsapp":
+                    st.session_state.widget = {"type": "whatsapp", "value": urllib.parse.quote_plus(app_query), "extra": app_query}
             except Exception as e:
                 reply = f"Apologies Sir, error: {e}"
 
             st.session_state.history.append({"sender": "J.A.R.V.I.S.", "text": reply})
-            st.session_state.last_reply = reply
             st.session_state.last_audio = make_audio_b64(reply, lang) if mode == "voice" else ""
 
 hud_path = os.path.join(os.path.dirname(__file__), "hud.html")
@@ -130,10 +139,10 @@ with open(hud_path, "r", encoding="utf-8") as f:
 hud = (
     hud.replace("__HISTORY__", json.dumps(st.session_state.history))
        .replace("__LAST_AUDIO__", json.dumps(st.session_state.last_audio))
-       .replace("__LAUNCH_URL__", json.dumps(st.session_state.launch_url))
+       .replace("__WIDGET__", json.dumps(st.session_state.widget))
        .replace("__WAS_STARTED__", "true" if st.session_state.auto_started else "false")
        .replace("__WAKE_MODE__", "true" if st.session_state.wake_mode else "false")
        .replace("__LAST_MODE__", json.dumps(st.session_state.last_mode))
        .replace("__SAVED_LANG__", json.dumps(st.session_state.lang))
 )
-components.html(hud, height=600)
+components.html(hud, height=780)
