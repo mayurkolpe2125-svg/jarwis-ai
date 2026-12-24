@@ -6,13 +6,7 @@ from gtts import gTTS
 import io, base64, json, urllib.parse
 
 st.set_page_config(page_title="J.A.R.V.I.S. // MAYUR'S AI", page_icon="🦾", layout="centered")
-
-st.markdown("""<style>
-.stApp { background-color: #030812; color: #00f0ff; }
-h1 { color: #00f0ff !important; text-shadow: 0 0 15px #00f0ff; font-family: monospace; text-align: center; }
-div[data-testid="stTextInput"] { opacity: 0; height: 0px; overflow: hidden; margin: 0; padding: 0; }
-</style>""", unsafe_allow_html=True)
-
+st.markdown("<style>.stApp{background:#030812;color:#00f0ff}h1{color:#00f0ff!important;text-shadow:0 0 15px #00f0ff;font-family:monospace;text-align:center}div[data-testid='stTextInput']{opacity:0;height:0;overflow:hidden;margin:0;padding:0}</style>", unsafe_allow_html=True)
 st.title("J.A.R.V.I.S. // MARK III")
 
 api_key = st.secrets.get("GEMINI_API_KEY", "").strip()
@@ -94,7 +88,7 @@ if q and q.count("|") >= 4:
             st.session_state.history.append({"sender": "J.A.R.V.I.S.", "text": reply})
             st.session_state.last_audio = make_audio_b64(reply, lang) if mode == "voice" else ""
 
-state_payload = json.dumps({
+cfg_b64 = base64.b64encode(json.dumps({
     "history": st.session_state.history,
     "last_audio": st.session_state.last_audio,
     "launch_url": st.session_state.launch_url,
@@ -102,49 +96,32 @@ state_payload = json.dumps({
     "wake_mode": st.session_state.wake_mode,
     "last_mode": st.session_state.last_mode,
     "saved_lang": st.session_state.lang,
-})
+}).encode("utf-8")).decode("utf-8")
 
-html_body = """
-<div id="jarvisRoot" style="background:#071326;border:2px solid #00f0ff;border-radius:15px;padding:18px;text-align:center;font-family:monospace;color:#00f0ff;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:1px solid #00f0ff33;padding-bottom:8px;">
-    <span style="font-size:12px;">MAYUR'S AI // <span id="istClock">BOOTING...</span></span>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <label style="font-size:11px;cursor:pointer;background:#030812;padding:4px 7px;border:1px solid #00f0ff66;border-radius:5px;"><input type="checkbox" id="wakeToggle"> Wake: "Jarvis"</label>
-      <select id="langSelect" style="background:#030812;color:#00f0ff;border:1px solid #00f0ff;border-radius:5px;padding:4px 6px;font-size:12px;"><option value="en">English</option><option value="mr">मराठी</option></select>
-    </div>
-  </div>
-  <div style="display:flex;justify-content:center;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
-    <a href="https://youtube.com" target="_blank" style="text-decoration:none;background:#030812;color:#ff4444;border:1px solid #ff444488;padding:5px 10px;border-radius:6px;font-size:11px;">▶ YouTube</a>
-    <a href="https://whatsapp.com" target="_blank" style="text-decoration:none;background:#030812;color:#25d366;border:1px solid #25d36688;padding:5px 10px;border-radius:6px;font-size:11px;">💬 WhatsApp</a>
-    <a href="https://spotify.com" target="_blank" style="text-decoration:none;background:#030812;color:#1db954;border:1px solid #1db95488;padding:5px 10px;border-radius:6px;font-size:11px;">🎵 Spotify</a>
-    <a href="https://google.com" target="_blank" style="text-decoration:none;background:#030812;color:#4da6ff;border:1px solid #4da6ff88;padding:5px 10px;border-radius:6px;font-size:11px;">🔍 Google</a>
-  </div>
-  <div id="reactor" style="width:95px;height:95px;margin:0 auto 12px;border-radius:50%;border:4px solid #00f0ff;box-shadow:0 0 25px #00f0ff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;">STANDBY</div>
-  <div style="display:flex;justify-content:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-    <button id="btnStart" type="button" style="background:#00f0ff;color:#030812;border:none;padding:9px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">⚡ START VOICE</button>
-    <button id="btnStop" type="button" style="background:#ff2a55;color:#fff;border:none;padding:9px 14px;font-weight:bold;border-radius:8px;cursor:pointer;">🛑 STOP</button>
-    <button id="btnReplay" type="button" style="display:none;background:#00ff88;color:#030812;border:none;padding:9px 12px;font-weight:bold;border-radius:8px;cursor:pointer;">🔊 REPLAY</button>
-    <a id="launchLink" href="#" target="_blank" style="display:none;background:#ffaa00;color:#030812;text-decoration:none;padding:9px 12px;font-weight:bold;border-radius:8px;font-size:13px;">🚀 OPEN APP</a>
-    <button id="btnClear" type="button" style="background:transparent;color:#00f0ff;border:1px solid #00f0ff66;padding:9px 12px;border-radius:8px;cursor:pointer;">🗑️ CLEAR</button>
-  </div>
-  <div id="status" style="font-size:13px;color:#7ef9ff;">Standby: Ready, Sir.</div>
-  <div id="liveHear" style="font-size:12px;color:#ffaa00;min-height:18px;margin-top:4px;"></div>
-  <div id="log" style="margin-top:10px;text-align:left;background:#030812;padding:12px;border-radius:10px;height:180px;overflow-y:auto;border:1px solid #00f0ff44;font-size:13px;"></div>
-  <div style="margin-top:10px;display:flex;gap:8px;">
-    <input id="manualInput" type="text" placeholder="Type command here..." style="flex:1;background:#030812;border:1px solid #00f0ff;color:#00f0ff;padding:9px;border-radius:6px;">
-    <button id="btnSend" type="button" style="background:#00f0ff;color:#030812;border:none;padding:9px 16px;font-weight:bold;border-radius:6px;cursor:pointer;">SEND</button>
-  </div>
-  <audio id="jarvisAudio" style="display:none;"></audio>
-</div>
-<img src="x" style="display:none;" onerror="
-const CFG = JSON.parse(this.getAttribute('data-cfg'));
-const langSel = document.getElementById('langSelect');
-const wakeChk = document.getElementById('wakeToggle');
-const statusEl = document.getElementById('status');
-const liveHearEl = document.getElementById('liveHear');
-const reactorEl = document.getElementById('reactor');
-const logDiv = document.getElementById('log');
-const audioEl = document.getElementById('jarvisAudio');
-const launchLink = document.getElementById('launchLink');
-const btnReplay = document.getElementById('btnReplay');
-let currentLang = CFG.saved_lang;
+js_lines = [
+    f"const CFG = JSON.parse(atob('{cfg_b64}'));",
+    "const langSel = document.getElementById('langSelect');",
+    "const wakeChk = document.getElementById('wakeToggle');",
+    "const statusEl = document.getElementById('status');",
+    "const liveHearEl = document.getElementById('liveHear');",
+    "const reactorEl = document.getElementById('reactor');",
+    "const logDiv = document.getElementById('log');",
+    "const audioEl = document.getElementById('jarvisAudio');",
+    "const launchLink = document.getElementById('launchLink');",
+    "const btnReplay = document.getElementById('btnReplay');",
+    "let currentLang = CFG.saved_lang, wakeWordOnly = CFG.wake_mode;",
+    "langSel.value = currentLang; wakeChk.checked = wakeWordOnly;",
+    "if (CFG.last_audio) btnReplay.style.display = 'inline-block';",
+    "function tickClock(){ document.getElementById('istClock').innerText = new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:true}) + ' IST'; }",
+    "tickClock(); setInterval(tickClock, 1000);",
+    "if (!CFG.history.length) { logDiv.innerText = '[MAYUR AI JARVIS]: Online. Try Open YouTube or Search Pune on Google, Sir.'; } else {",
+    "  CFG.history.forEach(m => { const r = document.createElement('div'); r.style.marginBottom='8px'; const b = document.createElement('strong'); b.style.color = m.sender==='MAYUR'?'#00f0ff':'#00ff88'; b.innerText = m.sender+': '; const s = document.createElement('span'); s.style.color='#e0faff'; s.textContent = m.text; r.appendChild(b); r.appendChild(s); logDiv.appendChild(r); });",
+    "}",
+    "logDiv.scrollTop = logDiv.scrollHeight;",
+    "if (CFG.launch_url) { launchLink.href = CFG.launch_url; launchLink.style.display = 'inline-block'; const w = window.open(CFG.launch_url, '_blank'); if (!w) statusEl.innerText = 'Pop-up blocked: Click OPEN APP above, Sir.'; }",
+    "const SR = window.SpeechRecognition || window.webkitSpeechRecognition;",
+    "let rec = null, autoLoop = CFG.was_started, isBusy = false;",
+    "function setReactor(lbl, col){ reactorEl.innerText = lbl; reactorEl.style.borderColor = col; reactorEl.style.boxShadow = '0 0 25px ' + col; }",
+    "function sendToPython(text, mode){ const clean = text.trim(); if (!clean && mode !== 'clear') return; isBusy = true; if (rec) try{rec.stop();}catch(e){} setReactor('THINKING','#ffaa00'); statusEl.innerText = currentLang==='mr'?'विचार करत आहे, सर...':'Processing, Sir...'; const inputs = window.parent.document.querySelectorAll('input[aria-label=\"voice_bridge\"]'); if (inputs.length>0){ const stInput = inputs[0]; const payload = mode+'|'+currentLang+'|'+(wakeWordOnly?'1':'0')+'|'+Date.now()+'|'+clean; Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(stInput,payload); stInput.dispatchEvent(new Event('input',{bubbles:true})); stInput.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})); } }",
+    "function playAudioB64(b64, onDone){ if(!b64){if(onDone)onDone();return;} isBusy=true; setReactor('SPEAKING','#00ff88'); statusEl.innerText=currentLang==='mr'?'जर्विस बोलत आहे, सर...':'JARVIS speaking, Sir...'; audioEl.src='data:audio/mp3;base64,'+b64; audioEl.onended=()=>{isBusy=false;if(onDone)onDone();}; audioEl.onerror=()=>{isBusy=false;if(onDone)onDone();}; audioEl.play().catch(()=>{isBusy=false;statusEl.innerText='Click REPLAY to hear response, Sir.';if(onDone)onDone();}); }",
+    "function startListening(){ if(!autoLoop||isBusy)return; if(!SR){statusEl.innerText='Voice unsupported—use text box below, Sir.';return;} if(!rec){ rec=new SR(); rec.interimResults=true; rec.onresult=(e)=>{ let interim='',finalTxt=''; for(let i=e.resultIndex;i<e.results.length;++i){ if(e.results[i].isFinal)finalTxt+=e.results[i][0].transcript; else interim+=e.results[i][0].transcript; } if(interim)liveHearEl.innerText='Hearing: '+interim; if(finalTxt.trim()){ let spoken=finalTxt.trim(); liveHearEl.innerText=''; if(wakeWordOnly){ if(spoken.toLowerCase().includes('jarvis')||spoken.includes('जर्विस')){ spoken=spoken.replace(/hey jarvis|jarvis|जर्विस/gi,'').trim()||'Yes Sir?'; sendToPython(spoken,'voice'); } else { statusEl.innerText='Ignored (say Jarvis first), Sir.'; } } else { sendToPython(spoken,'voice'); } } }; rec.onerror=(e)=>{statusEl.innerText='Mic error: '+e.error;}; rec.onend=()=>{if(autoLoop&&!isBusy)setTimeout(startListening,300);}; } rec.lang=currentLang==='mr'?'mr-IN':'en-US'; try{rec.start();setReactor('LISTENING','#00f0ff');statusEl.innerText=currentLang==='mr'?'ऐकत आहे, सर... बोला.':'Listening continuously, Sir...';}catch(e){} }",
